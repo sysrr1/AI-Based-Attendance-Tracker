@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register | FaceAuth System</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .progress-container {
+            margin-top: 1.5rem;
+            display: none;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 5px;
+            overflow: hidden;
+            margin: 10px 0;
+            border: 1px solid var(--border);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+
+<body>
+    <aside class="sidebar">
+        <div class="logo">
+            <i data-lucide="shield-check"></i>
+            <span>FaceAuth AI</span>
+        </div>
+
+        <nav class="nav-links">
+            <a href="/dashboard" class="nav-item">
+                <i data-lucide="layout-dashboard"></i> Dashboard
+            </a>
+            <a href="/register" class="nav-item active">
+                <i data-lucide="user-plus"></i> Registration
+            </a>
+            <a href="/settings" class="nav-item">
+                <i data-lucide="settings"></i> Settings
+            </a>
+        </nav>
+
+        <a href="/logout" class="nav-item logout-btn">
+            <i data-lucide="log-out"></i> Sign Out
+        </a>
+    </aside>
+
+    <main class="main-content">
+        <header class="header">
+            <div class="welcome-text">
+                <h1>Student Registration</h1>
+                <p>Enroll new students into the face recognition database</p>
+            </div>
+        </header>
+
+        <div class="dashboard-grid">
+            <!-- Form -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title"><i data-lucide="user-plus"></i> Enrollment Details</h2>
+                </div>
+
+                <form id="enrollForm">
+                    <div class="form-group">
+                        <label class="form-label">Student ID</label>
+                        <input type="number" id="sid" class="form-control" placeholder="e.g. 101" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" id="sname" class="form-control" placeholder="e.g. John Doe" required>
+                    </div>
+
+                    <button type="submit" id="btnStart" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                        <i data-lucide="camera"></i> Start Capture
+                    </button>
+                </form>
+
+                <div class="progress-container" id="progressContainer">
+                    <div
+                        style="display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text-muted);">
+                        <span id="currentStatus">Capturing...</span>
+                        <span id="progressPercent">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div id="progressBar" class="progress-fill"></div>
+                    </div>
+
+                    <div id="trainSection" style="display: none; margin-top: 1.5rem;" class="fade-in">
+                        <button onclick="handleTrain()" id="btnTrain" class="btn btn-primary"
+                            style="width: 100%; background: var(--success);">
+                            <i data-lucide="cpu"></i> Train Model
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Preview -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title"><i data-lucide="eye"></i> Live Preview</h2>
+                </div>
+                <div class="video-preview">
+                    <img src="/video_feed" class="video-feed" alt="Live Feed">
+                </div>
+                <p style="margin-top: 1rem; font-size: 0.85rem; color: var(--text-muted); line-height: 1.6;">
+                    <i data-lucide="info" style="width: 14px; display: inline; vertical-align: middle;"></i>
+                    Position yourself in the center. The system will automatically capture 60 samples when detection
+                    starts.
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        const form = document.getElementById('enrollForm');
+        let pollInterval = null;
+
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            const sid = document.getElementById('sid').value;
+            const sname = document.getElementById('sname').value;
+
+            const formData = new FormData();
+            formData.append('id', sid);
+            formData.append('name', sname);
+
+            try {
+                const response = await fetch('/api/start_capture', { method: 'POST', body: formData });
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    document.getElementById('btnStart').disabled = true;
+                    document.getElementById('progressContainer').style.display = 'block';
+                    pollInterval = setInterval(updateStatus, 500);
+                } else { alert(data.message); }
+            } catch (error) { alert("Capture initiation failed"); }
+        };
+
+        async function updateStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                const percent = Math.min(100, Math.round((data.count / data.total) * 100));
+
+                document.getElementById('progressBar').style.width = percent + '%';
+                document.getElementById('progressPercent').innerText = percent + '%';
+
+                if (!data.active && data.count >= data.total) {
+                    clearInterval(pollInterval);
+                    document.getElementById('currentStatus').innerText = "Capture Successful";
+                    document.getElementById('trainSection').style.display = 'block';
+                }
+            } catch (e) { }
+        }
+
+        async function handleTrain() {
+            const btn = document.getElementById('btnTrain');
+            btn.innerHTML = '<i data-lucide="loader" class="spin"></i> Training...';
+            lucide.createIcons();
+
+            try {
+                const response = await fetch('/api/train', { method: 'POST' });
+                const data = await response.json();
+                alert(data.message);
+                if (data.status === 'success') window.location.href = '/dashboard';
+            } catch (e) { alert("Training failed"); }
+            finally { btn.innerHTML = '<i data-lucide="cpu"></i> Train Model'; lucide.createIcons(); }
+        }
+    </script>
+</body>
+
+</html>

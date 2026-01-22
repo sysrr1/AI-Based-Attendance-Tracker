@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | FaceAuth System</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <aside class="sidebar">
+        <div class="logo">
+            <i data-lucide="shield-check"></i>
+            <span>FaceAuth AI</span>
+        </div>
+
+        <nav class="nav-links">
+            <a href="/dashboard" class="nav-item active">
+                <i data-lucide="layout-dashboard"></i> Dashboard
+            </a>
+            <a href="/register" class="nav-item">
+                <i data-lucide="user-plus"></i> Registration
+            </a>
+            <a href="/settings" class="nav-item">
+                <i data-lucide="settings"></i> Settings
+            </a>
+        </nav>
+
+        <a href="/logout" class="nav-item logout-btn">
+            <i data-lucide="log-out"></i> Sign Out
+        </a>
+    </aside>
+
+    <main class="main-content">
+        <header class="header">
+            <div class="welcome-text">
+                <h1>Analytics Dashboard</h1>
+                <p>Real-time attendance monitoring and system health</p>
+            </div>
+
+            <div class="user-controls">
+                <div class="btn btn-secondary">
+                    <i data-lucide="calendar"></i>
+                    <span id="currentDate">Jan 17, 2026</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="stats-grid">
+            <div class="stat-card blue">
+                <div class="stat-icon"><i data-lucide="users"></i></div>
+                <div class="stat-value" id="statTotalStudents">--</div>
+                <div class="stat-label">Total Enrolled</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-icon"><i data-lucide="user-check"></i></div>
+                <div class="stat-value" id="statPresentToday">--</div>
+                <div class="stat-label">Present Today</div>
+            </div>
+            <div class="stat-card purple">
+                <div class="stat-icon"><i data-lucide="activity"></i></div>
+                <div class="stat-value" id="statSystemStatus">Active</div>
+                <div class="stat-label">System Status</div>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <!-- Left Column: Video & Chart -->
+            <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                <!-- Video Monitor -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i data-lucide="camera"></i> Live Monitor</h2>
+                        <span class="badge-live">
+                            <div class="dot-pulse"></div> LIVE
+                        </span>
+                    </div>
+                    <div class="video-preview">
+                        <img src="/video_feed" class="video-feed" alt="Live Feed">
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i data-lucide="bar-chart-3"></i> Attendance Trends</h2>
+                    </div>
+                    <div style="height: 300px; position: relative;">
+                        <canvas id="attendanceChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- AI Insights -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i data-lucide="brain-circuit"></i> AI Insights</h2>
+                    </div>
+                    <div id="aiInsightsList" style="padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+                        <div class="insight-item skeleton" style="height: 20px;"></div>
+                        <div class="insight-item skeleton" style="height: 20px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Recent Activity -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title"><i data-lucide="history"></i> Recent Attendance</h2>
+                    <button class="btn btn-secondary" onclick="exportEmail()"
+                        style="padding: 6px 12px; font-size: 0.8rem;">
+                        <i data-lucide="mail"></i> Export Email
+                    </button>
+                </div>
+
+                <div class="search-box">
+                    <i data-lucide="search"></i>
+                    <input type="text" id="tableSearch" class="search-input" placeholder="Search by name or ID..."
+                        oninput="filterTable()">
+                </div>
+
+                <div class="table-wrapper">
+                    <table id="attendanceTable">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Date</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendanceBody">
+                            <!-- Rows loaded via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Export Email Modal -->
+    <div class="modal-overlay" id="emailModal">
+        <div class="modal">
+            <h2 class="modal-title">Export Attendance</h2>
+            <p class="modal-desc">Enter the administrator email address to receive today's attendance report.</p>
+
+            <div class="form-group">
+                <label class="form-label">Recipient Email</label>
+                <input type="email" id="exportEmailInput" class="form-control" placeholder="admin@example.com">
+            </div>
+
+            <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                <button class="btn btn-secondary" style="flex: 1;" onclick="closeEmailModal()">Cancel</button>
+                <button class="btn btn-primary" style="flex: 1;" id="confirmExportBtn" onclick="submitExport()">Send
+                    Report</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        lucide.createIcons();
+
+        // Update current date
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('currentDate').innerText = new Date().toLocaleDateString(undefined, options);
+
+        let attendanceChart = null;
+
+        async function fetchStats() {
+            try {
+                const response = await fetch('/api/stats');
+                const data = await response.json();
+
+                document.getElementById('statTotalStudents').innerText = data.total_students;
+                document.getElementById('statPresentToday').innerText = data.present_today;
+
+                updateChart(data.chart_data);
+
+                // Update Insights
+                const insightsContainer = document.getElementById('aiInsightsList');
+                if (data.insights && data.insights.length > 0) {
+                    insightsContainer.innerHTML = data.insights.map(i => `
+                        <div style="background: rgba(59, 130, 246, 0.1); border-left: 3px solid #3b82f6; padding: 10px; border-radius: 4px; font-size: 0.9rem;">
+                            ${i}
+                        </div>
+                    `).join('');
+                } else {
+                    insightsContainer.innerHTML = '<div style="color: grey; font-size: 0.9rem;">No enough data for analysis yet.</div>';
+                }
+            } catch (e) { console.error("Stats fail", e); }
+        }
+
+        function updateChart(data) {
+            const ctx = document.getElementById('attendanceChart').getContext('2d');
+            const labels = data.map(d => d.date);
+            const values = data.map(d => d.count);
+
+            if (attendanceChart) attendanceChart.destroy();
+
+            attendanceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Present Students',
+                        data: values,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        borderWidth: 3,
+                        pointBackgroundColor: '#3b82f6',
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#94a3b8' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#94a3b8' }
+                        }
+                    }
+                }
+            });
+        }
+
+        async function fetchTable(search = '') {
+            try {
+                const response = await fetch(`/api/attendance?search=${search}`);
+                const data = await response.json();
+                const body = document.getElementById('attendanceBody');
+                body.innerHTML = '';
+
+                data.forEach(row => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>
+                            <div style="display: flex; flex-direction: column;">
+                                <span style="font-weight: 700;">${row.name}</span>
+                                <span style="font-size: 0.75rem; color: #94a3b8;">#${row.id}</span>
+                            </div>
+                        </td>
+                        <td>${row.date}</td>
+                        <td style="color: #60a5fa; font-family: monospace; font-weight: 600;">${row.time}</td>
+                    `;
+                    body.appendChild(tr);
+                });
+            } catch (e) { console.error("Table fail", e); }
+        }
+
+        function filterTable() {
+            const val = document.getElementById('tableSearch').value;
+            fetchTable(val);
+        }
+
+        // Modal and Toast Logic
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icon = type === 'success' ? 'check-circle' : 'alert-circle';
+            toast.innerHTML = `<i data-lucide="${icon}"></i> <span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => toast.classList.add('active'), 10);
+            setTimeout(() => {
+                toast.classList.remove('active');
+                setTimeout(() => toast.remove(), 500);
+            }, 5000);
+        }
+
+        function exportEmail() {
+            document.getElementById('emailModal').classList.add('active');
+            document.getElementById('exportEmailInput').focus();
+        }
+
+        function closeEmailModal() {
+            document.getElementById('emailModal').classList.remove('active');
+        }
+
+        async function submitExport() {
+            const email = document.getElementById('exportEmailInput').value;
+            if (!email) {
+                showToast("Please enter a valid email", "error");
+                return;
+            }
+
+            const btn = document.getElementById('confirmExportBtn');
+            btn.classList.add('btn-loading');
+
+            try {
+                const formData = new FormData();
+                formData.append('email', email);
+                const response = await fetch('/api/send_email', { method: 'POST', body: formData });
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    showToast(result.message, 'success');
+                    closeEmailModal();
+                } else {
+                    showToast(result.message, 'error');
+                }
+            } catch (e) {
+                showToast("Connection error. Failed to send email.", "error");
+            } finally {
+                btn.classList.remove('btn-loading');
+            }
+        }
+
+        // Initial Load
+        fetchStats();
+        fetchTable();
+        // Refresh every 30 seconds
+        setInterval(fetchStats, 30000);
+        setInterval(() => fetchTable(document.getElementById('tableSearch').value), 10000);
+    </script>
+</body>
+
+</html>

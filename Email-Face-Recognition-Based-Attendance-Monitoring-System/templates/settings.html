@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings | FaceAuth System</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+    <aside class="sidebar">
+        <div class="logo">
+            <i data-lucide="shield-check"></i>
+            <span>FaceAuth AI</span>
+        </div>
+
+        <nav class="nav-links">
+            <a href="/dashboard" class="nav-item">
+                <i data-lucide="layout-dashboard"></i> Dashboard
+            </a>
+            <a href="/register" class="nav-item">
+                <i data-lucide="user-plus"></i> Registration
+            </a>
+            <a href="/settings" class="nav-item active">
+                <i data-lucide="settings"></i> Settings
+            </a>
+        </nav>
+
+        <a href="/logout" class="nav-item logout-btn">
+            <i data-lucide="log-out"></i> Sign Out
+        </a>
+    </aside>
+
+    <main class="main-content">
+        <header class="header">
+            <div class="welcome-text">
+                <h1>System Settings</h1>
+                <p>Configure internal parameters and security preferences</p>
+            </div>
+        </header>
+
+        <div class="card" style="max-width: 600px;">
+            <div class="card-header">
+                <h2 class="card-title"><i data-lucide="sliders"></i> Global Configuration</h2>
+            </div>
+
+            <form id="settingsForm">
+                <div class="form-group">
+                    <label class="form-label">Administrator Email (Sender)</label>
+                    <input type="email" name="email_sender" class="form-control" value="{{ settings.email_sender }}"
+                        readonly style="opacity: 0.6; cursor: not-allowed;">
+                    <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Configured in .env file
+                    </p>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Detection Threshold (%)</label>
+                    <input type="number" name="threshold" class="form-control" value="{{ settings.threshold }}">
+                    <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Lower value = Higher
+                        strictness (0-100)</p>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Attendance Cooldown (Minutes)</label>
+                    <input type="number" name="cooldown" class="form-control" value="{{ settings.cooldown }}">
+                    <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Wait time before marking
+                        same student again</p>
+                </div>
+
+                <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                    <button type="button" class="btn btn-primary" onclick="notImplemented()">
+                        <i data-lucide="save"></i> Save Settings
+                    </button>
+                    <a href="/dashboard" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+
+        <div class="card" style="max-width: 600px; margin-top: 1.5rem; border-color: rgba(239, 68, 68, 0.2);">
+            <div class="card-header">
+                <h2 class="card-title" style="color: var(--error);"><i data-lucide="alert-triangle"></i> Advanced</h2>
+            </div>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem;">These actions are permanent
+                and cannot be undone.</p>
+
+            <button class="btn btn-secondary" style="color: var(--error); border-color: rgba(239, 68, 68, 0.3);"
+                onclick="notImplemented()">
+                <i data-lucide="trash-2"></i> Wipe All Data
+            </button>
+        </div>
+    </main>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        lucide.createIcons();
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icon = type === 'success' ? 'check-circle' : 'alert-circle';
+            toast.innerHTML = `<i data-lucide="${icon}"></i> <span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => toast.classList.add('active'), 10);
+            setTimeout(() => {
+                toast.classList.remove('active');
+                setTimeout(() => toast.remove(), 500);
+            }, 5000);
+        }
+
+        function notImplemented() {
+            showToast("This feature requires manual .env update or DB migration. Currently in read-only mode for safety.", "error");
+        }
+    </script>
+</body>
+
+</html>

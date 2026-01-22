@@ -1,0 +1,21 @@
+opencv-python-headless>=4.5.0
+opencv-contrib-python-headless>=4.5.0
+fastapi>=0.68.0
+uvicorn[standard]>=0.14.0
+jinja2
+python-multipart
+mediapipe
+# facenet-pytorch needs torch, which is heavy but binary wheels exist
+facenet-pytorch
+torch --index-url https://download.pytorch.org/whl/cpu
+torchvision --index-url https://download.pytorch.org/whl/cpu
+numpy
+pandas
+scikit-learn
+Pillow
+python-dotenv
+passlib[bcrypt]
+secure-smtplib
+tqdm
+requests
+colorama

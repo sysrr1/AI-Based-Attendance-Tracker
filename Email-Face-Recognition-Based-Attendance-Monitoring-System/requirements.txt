@@ -1,0 +1,22 @@
+fastapi>=0.68.0
+uvicorn[standard]>=0.14.0
+jinja2
+python-multipart
+opencv-python>=4.5.0
+opencv-contrib-python>=4.5.0
+mediapipe
+# facenet-pytorch needs torch, which is heavy but binary wheels exist
+facenet-pytorch
+torch
+torchvision
+numpy
+pandas
+scikit-learn
+Pillow
+python-dotenv
+passlib[bcrypt]
+secure-smtplib
+tqdm
+# optional
+requests
+colorama
